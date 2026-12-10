@@ -1,0 +1,98 @@
+<?php
+namespace RestaurationBeelong;
+
+defined('ABSPATH') || exit;
+
+class Shortcode
+{
+    const TAG = 'restauration_beelong';
+
+    public static function register()
+    {
+        add_action('init', function () {
+            add_shortcode(self::TAG, [__CLASS__, 'render']);
+        });
+    }
+
+    public static function render($atts)
+    {
+        $atts = shortcode_atts([
+            'type'     => 'menu',
+            'resto'    => '',
+            'resto_id' => '',
+            'lang'     => '',
+        ], $atts, self::TAG);
+
+        $lang = I18n::lang($atts['lang']);
+        $type = 'menu';
+
+        if (!Config::is_configured()) {
+            return self::error('error_configuration', $lang);
+        }
+
+        $confs    = Config::restaurants();
+        $selected = sanitize_key($atts['resto'] !== '' ? $atts['resto'] : $atts['resto_id']);
+        if ($selected !== '') {
+            if (!isset($confs[$selected])) {
+                return self::error('error_unknown_resto', $lang);
+            }
+            $ids = [$selected];
+        } else {
+            $ids = array_keys($confs);
+        }
+
+        $date        = self::selected_date();
+        $result      = Client::fetch($ids, $date, $lang, $type === 'menu');
+        $restaurants = $result['restaurants'];
+
+        if (!$restaurants) {
+            return self::error('error_unavailable', $lang);
+        }
+        usort($restaurants, function ($a, $b) {
+            return strcasecmp($a['name'], $b['name']);
+        });
+
+        wp_enqueue_style('epfl-resto-beelong', RESTAURATION_BEELONG_URL . 'assets/css/style.css', [], VERSION);
+
+        $html = '';
+        if ($result['failed'] && current_user_can('edit_posts')) {
+            $html .= '<div class="alert alert-warning" role="alert">' .
+                esc_html(I18n::t('warning_partial', $lang) . implode(', ', array_keys($result['failed']))) .
+                '</div>';
+        }
+
+        wp_enqueue_script('epfl-resto-beelong', RESTAURATION_BEELONG_URL . 'assets/js/script.js', ['jquery'], VERSION, true);
+
+        return $html . self::template('menus', [
+            'restaurants' => $restaurants,
+            'lang'        => $lang,
+            'date'        => $date,
+            'single'      => $selected !== '',
+        ]);
+    }
+
+    private static function selected_date()
+    {
+        $today = wp_date('Y-m-d');
+        if (empty($_GET['date'])) {
+            return $today;
+        }
+        $requested = sanitize_text_field(wp_unslash($_GET['date']));
+        $parsed    = \DateTimeImmutable::createFromFormat('!Y-m-d', $requested);
+        return ($parsed && $parsed->format('Y-m-d') === $requested) ? $requested : $today;
+    }
+
+    private static function template($name, array $vars)
+    {
+        extract($vars, EXTR_SKIP);
+        ob_start();
+        include RESTAURATION_BEELONG_DIR . 'templates/' . $name . '.php';
+        return ob_get_clean();
+    }
+
+    private static function error($key, $lang)
+    {
+        return '<div class="alert alert-danger" role="alert"><strong>' . esc_html(I18n::t('error', $lang)) . ':</strong> ' .
+            esc_html(I18n::t($key, $lang)) . '</div>';
+    }
+}
