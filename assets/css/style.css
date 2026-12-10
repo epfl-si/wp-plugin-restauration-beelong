@@ -1,0 +1,51 @@
+/* Restauration Beelong */
+
+/* Change color when mouse on selection list */
+.eprb .select-resto .ms-choice:hover,
+.eprb .select-menu .ms-choice:hover {
+    background: #E6E6E6;
+}
+
+/* Hide red list point */
+.eprb .select-resto .ms-drop ul li:before,
+.eprb .select-menu .ms-drop ul li:before {
+    background: none;
+}
+
+/* Hide [Select all] option (checkboxes) */
+.eprb .select-resto .ms-select-all,
+.eprb .select-menu .ms-select-all {
+    display: none !important;
+}
+
+/* Normal fontsize for the single-restaurant schedule */
+.eprb.single-schedule th,
+.eprb.single-schedule td {
+    font-size: initial;
+}
+
+/* Allergens and menu types */
+.eprb .eprb-allergen {
+    white-space: nowrap;
+    margin-right: .5em;
+}
+
+.eprb .eprb-types .badge {
+    margin-right: .25em;
+}
+
+.eprb .eprb-tag {
+    cursor: pointer;
+}
+
+/* Table: one row per recipe, menu-level cells span the rows */
+.eprb .eprb-table th,
+.eprb .eprb-table td {
+    vertical-align: top;
+}
+.eprb .eprb-table tbody.eprb-row {
+    border-top: 2px solid #ddd;
+}
+.eprb .eprb-table .eprb-score img {
+    max-width: none;
+}
