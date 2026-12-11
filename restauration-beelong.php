@@ -26,3 +26,8 @@ require_once __DIR__ . '/includes/Client.php';
 require_once __DIR__ . '/includes/Shortcode.php';
 
 Shortcode::register();
+
+if (is_admin()) {
+    require_once __DIR__ . '/includes/Admin.php';
+    Admin::register();
+}

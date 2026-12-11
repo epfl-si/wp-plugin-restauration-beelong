@@ -43,6 +43,35 @@ class I18n
             'error_configuration'   => 'configuration manquante',
             'error_unknown_resto'   => 'restaurant inconnu',
             'warning_partial'       => 'Certains restaurants n’ont pas pu être chargés : ',
+            // Admin page
+            'admin_menu' => 'Restauration',
+            'admin_api_url' => 'URL de l’API GraphQL',
+            'admin_restaurants' => 'Restaurants',
+            'admin_help' => 'Chaque restaurant a son propre calendrier et sa propre clé API. Les clés ne sont jamais réaffichées : laissez le champ vide pour conserver la clé actuelle. Le shortcode s’utilise ainsi :',
+            'admin_col_slug' => 'Identifiant (slug)',
+            'admin_col_campus' => 'Campus',
+            'admin_col_name' => 'Nom (optionnel)',
+            'admin_col_calendar' => 'Calendar ID',
+            'admin_col_key' => 'Clé API',
+            'admin_col_url' => 'URL (optionnel)',
+            'admin_add' => '+ Ajouter un restaurant',
+            'admin_remove' => 'Supprimer',
+            'admin_save' => 'Enregistrer',
+            'admin_key_unchanged' => '•••••••• (inchangée)',
+            'admin_key_placeholder' => 'Clé API',
+            'admin_confirm_remove' => 'Supprimer « %s » ? La suppression sera effective après « Enregistrer ».',
+            'admin_saved' => 'Réglages enregistrés. Le cache des menus a été vidé.',
+            'admin_not_saved' => 'Rien n’a été enregistré :',
+            'admin_denied' => 'Accès refusé.',
+            'admin_err_no_slug' => 'Un restaurant n’a pas d’identifiant (slug).',
+            'admin_err_dup' => 'L’identifiant « %s » est utilisé plusieurs fois.',
+            'admin_err_cal' => '%s : le calendar_id est obligatoire.',
+            'admin_err_key' => '%s : la clé API est obligatoire.',
+            'admin_err_url' => '%s : URL invalide.',
+            'admin_err_campus' => 'Le campus « %s » porte le même nom qu’un restaurant.',
+            'admin_err_api_required' => 'L’URL de l’API est obligatoire.',
+            'admin_err_api_https' => 'L’URL de l’API doit commencer par https://.',
+            'admin_err_none' => 'Ajoutez au moins un restaurant.',
             // Weekdays
             'MONDAY'    => 'Lundi',
             'TUESDAY'   => 'Mardi',
@@ -89,6 +118,35 @@ class I18n
             'error_configuration'   => 'missing configuration',
             'error_unknown_resto'   => 'unknown restaurant',
             'warning_partial'       => 'Some restaurants could not be loaded: ',
+            // Admin page
+            'admin_menu' => 'Restaurants',
+            'admin_api_url' => 'GraphQL API URL',
+            'admin_restaurants' => 'Restaurants',
+            'admin_help' => 'Each restaurant has its own calendar and API key. Keys are never displayed again: leave the field empty to keep the current key. Use the shortcode like this:',
+            'admin_col_slug' => 'Identifier (slug)',
+            'admin_col_campus' => 'Campus',
+            'admin_col_name' => 'Name (optional)',
+            'admin_col_calendar' => 'Calendar ID',
+            'admin_col_key' => 'API key',
+            'admin_col_url' => 'URL (optional)',
+            'admin_add' => '+ Add a restaurant',
+            'admin_remove' => 'Delete',
+            'admin_save' => 'Save',
+            'admin_key_unchanged' => '•••••••• (unchanged)',
+            'admin_key_placeholder' => 'API key',
+            'admin_confirm_remove' => 'Delete “%s”? The deletion takes effect after you click “Save”.',
+            'admin_saved' => 'Settings saved. The menu cache has been cleared.',
+            'admin_not_saved' => 'Nothing was saved:',
+            'admin_denied' => 'Access denied.',
+            'admin_err_no_slug' => 'A restaurant has no identifier (slug).',
+            'admin_err_dup' => 'The identifier “%s” is used more than once.',
+            'admin_err_cal' => '%s: calendar_id is required.',
+            'admin_err_key' => '%s: the API key is required.',
+            'admin_err_url' => '%s: invalid URL.',
+            'admin_err_campus' => 'The campus “%s” has the same name as a restaurant.',
+            'admin_err_api_required' => 'The API URL is required.',
+            'admin_err_api_https' => 'The API URL must start with https://.',
+            'admin_err_none' => 'Add at least one restaurant.',
             'MONDAY'    => 'Monday',
             'TUESDAY'   => 'Tuesday',
             'WEDNESDAY' => 'Wednesday',
@@ -113,6 +171,13 @@ class I18n
             }
         }
         return strpos((string) get_locale(), 'en') === 0 ? 'en' : 'fr';
+    }
+
+    /** Language of the admin user (their profile language), 'fr' or 'en'. */
+    public static function admin_lang()
+    {
+        $locale = function_exists('get_user_locale') ? get_user_locale() : get_locale();
+        return strpos((string) $locale, 'en') === 0 ? 'en' : 'fr';
     }
 
     public static function t($key, $lang)
