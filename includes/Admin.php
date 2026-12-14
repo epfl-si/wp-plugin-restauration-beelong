@@ -79,7 +79,7 @@ class Admin
             $url   = trim((string) ($row['url'] ?? ''));
             $orig  = sanitize_key((string) ($row['orig'] ?? ''));
 
-            if ($slug === '' && $cal === '' && $key === '' && $name === '' && $url === '') {
+            if ($slug === '' && $cal === '' && $key === '' && $name === '' && $url === '' && $campus === '') {
                 continue; // empty row
             }
             if ($slug === '') {
@@ -112,12 +112,11 @@ class Admin
             if ($name !== '') {
                 $leaf['name'] = $name;
             }
+            if ($campus !== '') {
+                $leaf['campus'] = $campus;
+            }
             if ($url !== '') {
                 $leaf['url'] = $url;
-            }
-
-            if ($campus !== '') {
-                $tree[$campus][$slug] = $leaf;
             } else {
                 $tree[$slug] = $leaf;
             }
@@ -214,7 +213,7 @@ class Admin
                 $rows[] = [
                     'slug'        => $slug,
                     'orig'        => $slug,
-                    'campus'       => $r['campus'] ?? '',
+                    'campus'      => $r['campus'] ?? '',
                     'name'        => $r['name'] ?? '',
                     'calendar_id' => $r['calendar_id'] ?? '',
                     'url'         => $r['url'] ?? '',
@@ -301,7 +300,7 @@ class Admin
                 <input type="text" name="<?php echo esc_attr($n); ?>[slug]" value="<?php echo esc_attr($row['slug'] ?? ''); ?>" class="regular-text code" pattern="[a-z0-9_\-]+" placeholder="montreux_jazz">
                 <input type="hidden" name="<?php echo esc_attr($n); ?>[orig]" value="<?php echo esc_attr($orig); ?>">
             </td>
-            <td><input type="text" name="<?php echo esc_attr($n); ?>[campus]" value="<?php echo esc_attr($row['campus'] ?? ''); ?>"></td>
+            <td><input type="text" name="<?php echo esc_attr($n); ?>[campus]" value="<?php echo esc_attr($row['campus'] ?? ''); ?>" placeholder="EPFL"></td>
             <td><input type="text" name="<?php echo esc_attr($n); ?>[name]" value="<?php echo esc_attr($row['name'] ?? ''); ?>"></td>
             <td><input type="text" name="<?php echo esc_attr($n); ?>[calendar_id]" value="<?php echo esc_attr($row['calendar_id'] ?? ''); ?>" class="code"></td>
             <td>

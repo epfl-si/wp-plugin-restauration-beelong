@@ -8,10 +8,24 @@ $t = function ($key) use ($lang) {
     return I18n::t($key, $lang);
 };
 
+$campuses   = [];
 $categories = [];
+$scores     = [];
+$ecos       = [];
+$allergens  = [];
 $has_menu   = false;
 $has_score  = false;
+// Campus comes from the settings (falls back to the group); restaurants without one go to "other".
+$campus_key = function ($restaurant) {
+    $campus = trim((string) ($restaurant['campus'] ?? ''));
+    return $campus === '' ? 'other' : sanitize_title(remove_accents($campus));
+};
+$campus_label = function ($restaurant) use ($t) {
+    $campus = trim((string) ($restaurant['campus'] ?? ''));
+    return $campus === '' ? $t('campus_other') : $campus;
+};
 foreach ($restaurants as $rIdx => $restaurant) {
+    $campuses[$campus_key($restaurant)] = $campus_label($restaurant);
     $rId           = $restaurant['id'] ?? ('idx_' . $rIdx);
     $rFormulasCnt  = isset($restaurant['formulas']) && is_array($restaurant['formulas']) ? count($restaurant['formulas']) : 0;
     $rMenusCnt     = 0;
@@ -23,13 +37,28 @@ foreach ($restaurants as $rIdx => $restaurant) {
             foreach ($menu['types'] as $type) {
                 $categories[$type['key']] = $type['label'];
             }
+            if ($menu['nutri']['letter'] !== '') {
+                $scores[strtolower($menu['nutri']['letter'][0])] = strtoupper($menu['nutri']['letter'][0]);
+            }
+            if ($menu['eco']['letter'] !== '') {
+                $ecos[strtolower($menu['eco']['letter'][0])] = strtoupper($menu['eco']['letter'][0]);
+            }
+            foreach ($menu['allergens'] as $allergen) {
+                $allergens[sanitize_title(remove_accents($allergen['name']))] = $allergen['name'];
+            }
             if ($menu['nutri']['image'] !== '' || $menu['eco']['image'] !== '') {
                 $has_score = true;
             }
         }
     }
 }
+asort($campuses, SORT_NATURAL | SORT_FLAG_CASE);
+asort($allergens, SORT_NATURAL | SORT_FLAG_CASE);
 asort($categories, SORT_NATURAL | SORT_FLAG_CASE);
+ksort($scores);
+ksort($ecos);
+
+$show_campus = !$single && $campuses;
 
 $tz    = wp_timezone();
 $today = new \DateTimeImmutable('now', $tz);
@@ -64,35 +93,43 @@ $price_order = ['student', 'employee', 'doctoral', 'visitor', 'other'];
             </div>
         <?php else : ?>
 
+            <?php
+            // [select class, id, label, placeholder, options, tag prefix]
+            $filters = [];
+            if ($show_campus) {
+                $filters[] = ['select-campus', 'eprb-campus', $t('campus_selection'), $t('campus_list'), $campuses, ''];
+            }
+            if ($categories) {
+                $filters[] = ['select-menu', 'eprb-types', $t('menus_selection'), $t('menus_types'), $categories, ''];
+            }
+            if ($allergens) {
+                $filters[] = ['select-allergen', 'eprb-allergens', $t('allergens_selection'), $t('allergens_list'), $allergens, $t('without')];
+            }
+            if ($scores) {
+                $filters[] = ['select-score', 'eprb-score', $t('score_filter'), $t('score_choose'), $scores, $t('score_filter')];
+            }
+            if ($ecos) {
+                $filters[] = ['select-eco', 'eprb-eco', $t('eco_filter'), $t('eco_choose'), $ecos, $t('eco_filter')];
+            }
+            ?>
+            <?php if ($filters) : ?>
             <div class="row my-3">
-                <?php if (!$single) : ?>
-                    <div class="col-md-6">
+                <?php foreach ($filters as $f) : ?>
+                    <div class="col-md-6 col-lg-4">
                         <div class="form-group">
-                            <label for="eprb-resto"><?php echo esc_html($t('restaurants_selection')); ?></label>
-                            <select id="eprb-resto" class="select-multiple select-resto" multiple="multiple"
-                                    data-placeholder="<?php echo esc_attr($t('restaurants_list')); ?>">
-                                <?php foreach ($restaurants as $restaurant) : ?>
-                                    <option value="<?php echo esc_attr($restaurant['id']); ?>"><?php echo esc_html($restaurant['name']); ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                    </div>
-                <?php endif; ?>
-
-                <?php if ($categories) : ?>
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label for="eprb-types"><?php echo esc_html($t('menus_selection')); ?></label>
-                            <select id="eprb-types" class="select-multiple select-menu" multiple="multiple"
-                                    data-placeholder="<?php echo esc_attr($t('menus_types')); ?>">
-                                <?php foreach ($categories as $key => $label) : ?>
+                            <label for="<?php echo esc_attr($f[1]); ?>"><?php echo esc_html($f[2]); ?></label>
+                            <select id="<?php echo esc_attr($f[1]); ?>" class="select-multiple <?php echo esc_attr($f[0]); ?>" multiple="multiple"
+                                    data-tag-prefix="<?php echo esc_attr($f[5]); ?>"
+                                    data-placeholder="<?php echo esc_attr($f[3]); ?>">
+                                <?php foreach ($f[4] as $key => $label) : ?>
                                     <option value="<?php echo esc_attr($key); ?>"><?php echo esc_html($label); ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
                     </div>
-                <?php endif; ?>
+                <?php endforeach; ?>
             </div>
+            <?php endif; ?>
 
             <div class="tag-group mb-3">
                 <label><?php echo esc_html($t('search_filters')); ?></label>
@@ -123,11 +160,20 @@ $price_order = ['student', 'employee', 'doctoral', 'visitor', 'other'];
                                 $type_keys = implode(' ', array_map(function ($type) {
                                     return $type['key'];
                                 }, $menu['types']));
+                                $nutri_key = $menu['nutri']['letter'] !== '' ? strtolower($menu['nutri']['letter'][0]) : '';
+                                $eco_key   = $menu['eco']['letter'] !== '' ? strtolower($menu['eco']['letter'][0]) : '';
+                                $allergen_keys = implode(' ', array_map(function ($allergen) {
+                                    return sanitize_title(remove_accents($allergen['name']));
+                                }, $menu['allergens']));
                                 $title = $menu['name'] !== '' ? $menu['name'] : $formula['name'];
                                 ?>
                         <tr class="eprb-row menuPage"
                             data-restoid="<?php echo esc_attr($restaurant['id']); ?>"
-                            data-types="<?php echo esc_attr($type_keys); ?>">
+                            data-campus="<?php echo esc_attr($campus_key($restaurant)); ?>"
+                            data-types="<?php echo esc_attr($type_keys); ?>"
+                            data-allergens="<?php echo esc_attr($allergen_keys); ?>"
+                            data-nutri="<?php echo esc_attr($nutri_key); ?>"
+                            data-eco="<?php echo esc_attr($eco_key); ?>">
 
                             <td class="eprb-menu">
                                 <strong><?php echo esc_html($title); ?></strong>
@@ -159,22 +205,22 @@ $price_order = ['student', 'employee', 'doctoral', 'visitor', 'other'];
                                 <?php foreach ($menu['allergens'] as $allergen) : ?>
                                     <span class="eprb-allergen">
                                         <?php if ($allergen['image'] !== '') : ?>
-                                            <img src="<?php echo esc_url($allergen['image']); ?>" alt="" height="20" loading="lazy">
+                                            <img src="<?php echo esc_url($allergen['image']); ?>" alt="" height="16" loading="lazy">
                                         <?php endif; ?>
                                         <?php echo esc_html($allergen['name']); ?>
-                                    </span><br>
+                                    </span>
                                 <?php endforeach; ?>
                             </td>
 
                             <?php if ($has_score) : ?>
                                 <td class="eprb-score">
                                     <?php if ($menu['nutri']['image'] !== '') : ?>
-                                        <img src="<?php echo esc_url($menu['nutri']['image']); ?>" alt="Score <?php echo esc_attr($menu['nutri']['letter']); ?>" height="55" loading="lazy">
+                                        <img src="<?php echo esc_url($menu['nutri']['image']); ?>" alt="Score <?php echo esc_attr($menu['nutri']['letter']); ?>" height="40" loading="lazy">
                                     <?php endif; ?>
                                 </td>
                                 <td class="eprb-score">
                                     <?php if ($menu['eco']['image'] !== '') : ?>
-                                        <img src="<?php echo esc_url($menu['eco']['image']); ?>" alt="Eco-Score <?php echo esc_attr($menu['eco']['letter']); ?>" height="55" loading="lazy">
+                                        <img src="<?php echo esc_url($menu['eco']['image']); ?>" alt="Eco-Score <?php echo esc_attr($menu['eco']['letter']); ?>" height="40" loading="lazy">
                                     <?php endif; ?>
                                 </td>
                             <?php endif; ?>
@@ -198,14 +244,14 @@ $price_order = ['student', 'employee', 'doctoral', 'visitor', 'other'];
                                 foreach ($prices as $price) :
                                     $amount = $price['amount'] . ' ' . $price['currency'];
                                     ?>
-                                    <span class="price" style="white-space: nowrap">
+                                    <span class="price">
                                         <?php if (isset($price_badges[$price['code']])) : ?>
                                             <abbr title="<?php echo esc_attr($t($price_badges[$price['code']][1])); ?>" class="text-primary"><?php echo esc_html($price_badges[$price['code']][0]); ?></abbr>
                                         <?php elseif ($price['label'] !== '') : ?>
                                             <abbr class="text-primary"><?php echo esc_html($price['label']); ?></abbr>
                                         <?php endif; ?>
                                         <?php echo esc_html($amount); ?>
-                                    </span><br>
+                                    </span>
                                 <?php endforeach; ?>
                             </td>
                         </tr>

@@ -8,44 +8,55 @@
     });
 
     function init($root) {
-        var $resto = $root.find('select.select-resto');
-        var $types = $root.find('select.select-menu');
         var $tags  = $root.find('.eprb-tags');
         var $rows  = $root.find('.eprb-row');
         var $empty = $root.find('.eprb-empty');
 
+        // One entry per filter. `attr` is the row attribute holding its space-separated keys.
+        // mode "any":   the row must have at least one selected key (none selected = no filter)
+        // mode "avoid": the row must have none of the selected keys
+        var filters = [
+            { kind: 'campus',   $el: $root.find('select.select-campus'),   attr: 'data-campus',    mode: 'any' },
+            { kind: 'type',     $el: $root.find('select.select-menu'),     attr: 'data-types',     mode: 'any' },
+            { kind: 'allergen', $el: $root.find('select.select-allergen'), attr: 'data-allergens', mode: 'avoid' },
+            { kind: 'score',    $el: $root.find('select.select-score'),    attr: 'data-nutri',     mode: 'any' },
+            { kind: 'eco',      $el: $root.find('select.select-eco'),      attr: 'data-eco',       mode: 'any' }
+        ].filter(function (f) {
+            return f.$el.length;
+        });
+
         function selected($select) {
-            return $select.length ? ($select.val() || []) : [];
+            return $select.val() || [];
         }
 
         function setSelected($select, values) {
-            if (!$select.length) {
-                return;
-            }
             $select.val(values);
             if ($.fn.multipleSelect) {
                 $select.multipleSelect('setSelects', values);
             }
         }
 
+        function matches($row, f, values) {
+            var present = ($row.attr(f.attr) || '').split(' ').filter(Boolean);
+            var hit = values.some(function (v) {
+                return present.indexOf(v) !== -1;
+            });
+            return f.mode === 'avoid' ? !hit : hit;
+        }
+
         function filterRows() {
-            var restos = selected($resto);
-            var types  = selected($types);
-            var shown  = 0;
+            var active = filters.map(function (f) {
+                return { f: f, values: selected(f.$el) };
+            }).filter(function (a) {
+                return a.values.length;
+            });
+            var shown = 0;
 
             $rows.each(function () {
                 var $row = $(this);
-                var show = true;
-
-                if (restos.length && $.inArray($row.attr('data-restoid'), restos) === -1) {
-                    show = false;
-                }
-                if (show && types.length) {
-                    var rowTypes = ($row.attr('data-types') || '').split(' ');
-                    show = types.some(function (type) {
-                        return rowTypes.indexOf(type) !== -1;
-                    });
-                }
+                var show = active.every(function (a) {
+                    return matches($row, a.f, a.values);
+                });
                 $row.toggle(show);
                 if (show) {
                     shown++;
@@ -55,25 +66,23 @@
             $empty.toggle(shown === 0);
         }
 
-        function addTags($select, kind) {
-            var values = selected($select);
-            $select.find('option').each(function () {
-                if ($.inArray(this.value, values) === -1) {
-                    return;
-                }
-                var $tag = $('<a href="javascript:void(0)" class="tag tag-primary eprb-tag"></a>')
-                    .attr('data-kind', kind)
-                    .attr('data-value', this.value)
-                    .text($(this).text())
-                    .append('<span class="remove" tabindex="-1" title="Remove">×</span>');
-                $tags.append($tag);
-            });
-        }
-
         function renderTags() {
             $tags.find('.eprb-tag').remove();
-            addTags($resto, 'resto');
-            addTags($types, 'type');
+            filters.forEach(function (f) {
+                var values = selected(f.$el);
+                var prefix = f.$el.attr('data-tag-prefix') || '';
+                f.$el.find('option').each(function () {
+                    if ($.inArray(this.value, values) === -1) {
+                        return;
+                    }
+                    $('<a href="javascript:void(0)" class="tag tag-primary eprb-tag"></a>')
+                        .attr('data-kind', f.kind)
+                        .attr('data-value', this.value)
+                        .text((prefix ? prefix + ' ' : '') + $(this).text())
+                        .append('<span class="remove" tabindex="-1" title="Remove">×</span>')
+                        .appendTo($tags);
+                });
+            });
         }
 
         function refresh() {
@@ -81,21 +90,27 @@
             renderTags();
         }
 
-        $resto.add($types).on('change', refresh);
+        filters.forEach(function (f) {
+            f.$el.on('change', refresh);
+        });
 
         $tags.on('click', '.eprb-tag', function () {
-            var $tag    = $(this);
-            var $select = $tag.attr('data-kind') === 'resto' ? $resto : $types;
-            var value   = $tag.attr('data-value');
-            setSelected($select, selected($select).filter(function (v) {
-                return v !== value;
-            }));
+            var kind  = $(this).attr('data-kind');
+            var value = $(this).attr('data-value');
+            filters.forEach(function (f) {
+                if (f.kind === kind) {
+                    setSelected(f.$el, selected(f.$el).filter(function (v) {
+                        return v !== value;
+                    }));
+                }
+            });
             refresh();
         });
 
         $tags.on('click', '.eprb-reset', function () {
-            setSelected($resto, []);
-            setSelected($types, []);
+            filters.forEach(function (f) {
+                setSelected(f.$el, []);
+            });
             refresh();
         });
 

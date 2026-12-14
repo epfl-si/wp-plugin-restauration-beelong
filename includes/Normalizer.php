@@ -31,6 +31,7 @@ class Normalizer
             'id'       => (string) $id,
             'name'     => $name,
             'group'    => (string) ($conf['group'] ?? ''),
+            'campus'   => trim((string) ($conf['campus'] ?? '')),
             'url'      => (string) ($conf['url'] ?? ($entity['url'] ?? '')),
             'hours'    => self::hours($entity['openingHours'] ?? []),
             'closings' => self::closings($entity['closingDays'] ?? []),

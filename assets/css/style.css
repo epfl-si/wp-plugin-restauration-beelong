@@ -1,20 +1,17 @@
 /* Restauration Beelong */
 
 /* Change color when mouse on selection list */
-.eprb .select-resto .ms-choice:hover,
-.eprb .select-menu .ms-choice:hover {
+.eprb .ms-choice:hover {
     background: #E6E6E6;
 }
 
 /* Hide red list point */
-.eprb .select-resto .ms-drop ul li:before,
-.eprb .select-menu .ms-drop ul li:before {
+.eprb .ms-drop ul li:before {
     background: none;
 }
 
 /* Hide [Select all] option (checkboxes) */
-.eprb .select-resto .ms-select-all,
-.eprb .select-menu .ms-select-all {
+.eprb .ms-select-all {
     display: none !important;
 }
 
@@ -24,28 +21,54 @@
     font-size: initial;
 }
 
-/* Allergens and menu types */
-.eprb .eprb-allergen {
+/* Menus table: compact rows */
+.eprb .eprb-table th,
+.eprb .eprb-table td {
+    vertical-align: middle;
+    padding: .4rem .5rem;
+    line-height: 1.25;
+}
+
+.eprb .eprb-table td p,
+.eprb .eprb-table td ul {
+    margin: 0;
+}
+
+.eprb .eprb-menu small,
+.eprb .eprb-menu em,
+.eprb .eprb-menu .eprb-details,
+.eprb .eprb-dishes li {
+    display: block;
+    margin: 0;
+    line-height: 1.25;
+}
+
+/* Allergens and prices: one compact line each, no extra spacing */
+.eprb .eprb-allergen,
+.eprb .price {
+    display: block;
     white-space: nowrap;
-    margin-right: .5em;
+    margin: 0;
+    line-height: 1.3;
+}
+
+.eprb .eprb-allergen img {
+    height: 16px;
+    width: auto;
+    margin-right: .25em;
+    vertical-align: text-bottom;
 }
 
 .eprb .eprb-types .badge {
     margin-right: .25em;
 }
 
-.eprb .eprb-tag {
-    cursor: pointer;
+.eprb .eprb-score img {
+    height: 40px;
+    width: auto;
+    max-width: none;
 }
 
-/* Table: one row per recipe, menu-level cells span the rows */
-.eprb .eprb-table th,
-.eprb .eprb-table td {
-    vertical-align: top;
-}
-.eprb .eprb-table tbody.eprb-row {
-    border-top: 2px solid #ddd;
-}
-.eprb .eprb-table .eprb-score img {
-    max-width: none;
+.eprb .eprb-tag {
+    cursor: pointer;
 }
