@@ -17,11 +17,11 @@ $has_menu   = false;
 $has_score  = false;
 // Campus comes from the settings (falls back to the group); restaurants without one go to "other".
 $campus_key = function ($restaurant) {
-    $campus = trim((string) ($restaurant['campus'] ?? ''));
+    $campus = trim((string) (($restaurant['campus'] ?? '') !== '' ? $restaurant['campus'] : ($restaurant['group'] ?? '')));
     return $campus === '' ? 'other' : sanitize_title(remove_accents($campus));
 };
 $campus_label = function ($restaurant) use ($t) {
-    $campus = trim((string) ($restaurant['campus'] ?? ''));
+    $campus = trim((string) (($restaurant['campus'] ?? '') !== '' ? $restaurant['campus'] : ($restaurant['group'] ?? '')));
     return $campus === '' ? $t('campus_other') : $campus;
 };
 foreach ($restaurants as $rIdx => $restaurant) {
@@ -142,6 +142,7 @@ $price_order = ['student', 'employee', 'doctoral', 'visitor', 'other'];
                 <table class="table table-restauration eprb-table">
                     <thead>
                         <tr>
+                            <th class="eprb-image"><span class="sr-only screen-reader-text"><?php echo esc_html($t('image')); ?></span></th>
                             <th><?php echo esc_html($t('menu')); ?></th>
                             <th><?php echo esc_html($t('category')); ?></th>
                             <th><?php echo esc_html($t('allergens')); ?></th>
@@ -174,6 +175,12 @@ $price_order = ['student', 'employee', 'doctoral', 'visitor', 'other'];
                             data-allergens="<?php echo esc_attr($allergen_keys); ?>"
                             data-nutri="<?php echo esc_attr($nutri_key); ?>"
                             data-eco="<?php echo esc_attr($eco_key); ?>">
+
+                            <td class="eprb-image">
+                                <?php if ($menu['image'] !== '') : ?>
+                                    <span class="eprb-thumb"><img src="<?php echo esc_url($menu['image']); ?>" alt="<?php echo esc_attr($title); ?>" width="64" height="64" loading="lazy" decoding="async"></span>
+                                <?php endif; ?>
+                            </td>
 
                             <td class="eprb-menu">
                                 <strong><?php echo esc_html($title); ?></strong>

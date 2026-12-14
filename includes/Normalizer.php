@@ -8,7 +8,7 @@ defined('ABSPATH') || exit;
  *
  * Restaurant: id, name, group, url, hours[], closings[], formulas[]
  * Formula:    name, description, menus[]
- * Menu:       id, name, items[{name, main, type, nutri, eco}], types[{key, label}],
+ * Menu:       id, name, image, items[{name, main, type, nutri, eco}], types[{key, label}],
  *             origin, details_url, allergens[{name, image}],
  *             prices[{code, label, amount, currency}], nutri, eco
  */
@@ -203,6 +203,7 @@ class Normalizer
             'name'        => trim((string) ($menu['name'] ?? '')),
             'items'       => $items,
             'types'       => array_values($types),
+            'image'       => trim((string) ($menu['imageUrl'] ?? '')),
             'origin'      => trim((string) ($menu['meatOrigins'] ?? '')),
             'details_url' => (string) ($menu['shareDetails'] ?? ''),
             'allergens'   => $allergens,

@@ -31,6 +31,7 @@ query GetCalendarMenus($filters: CalendarFilters!, $locale: String!, $enumLocale
         menuId
         name
         date
+        imageUrl
         meatOrigins
         ecoGrade { grade imageUrl }
         nutriGrade { grade imageUrl }

@@ -72,3 +72,31 @@
 .eprb .eprb-tag {
     cursor: pointer;
 }
+
+/* Menu picture: always a small fixed box, whatever the size of the source image */
+.eprb .eprb-table th.eprb-image,
+.eprb .eprb-table td.eprb-image {
+    width: 72px;
+    min-width: 72px;
+    max-width: 72px;
+    padding-right: 0;
+    overflow: hidden;
+}
+
+.eprb .eprb-thumb {
+    display: block;
+    width: 64px;
+    height: 64px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: #f2f2f2;
+}
+
+.eprb .eprb-thumb img {
+    display: block;
+    width: 64px !important;
+    height: 64px !important;
+    max-width: 64px !important;
+    max-height: 64px !important;
+    object-fit: cover;
+}
