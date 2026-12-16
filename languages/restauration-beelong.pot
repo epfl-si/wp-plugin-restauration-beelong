@@ -1,0 +1,207 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the restauration-beelong package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: restauration-beelong 1.0.0\n"
+"Report-Msgid-Bugs-To: antoine.fabre@epfl.ch\n"
+"POT-Creation-Date: 2026-12-16 15:58+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=CHARSET\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "admin_menu"
+msgstr ""
+
+msgid "admin_confirm_remove"
+msgstr ""
+
+msgid "admin_err_no_slug"
+msgstr ""
+
+msgid "admin_err_dup"
+msgstr ""
+
+msgid "admin_err_cal"
+msgstr ""
+
+msgid "admin_err_key"
+msgstr ""
+
+msgid "admin_err_url"
+msgstr ""
+
+msgid "admin_err_campus"
+msgstr ""
+
+msgid "admin_err_api_required"
+msgstr ""
+
+msgid "admin_err_api_https"
+msgstr ""
+
+msgid "admin_denied"
+msgstr ""
+
+msgid "admin_err_none"
+msgstr ""
+
+msgid "admin_saved"
+msgstr ""
+
+msgid "admin_not_saved"
+msgstr ""
+
+msgid "admin_api_url"
+msgstr ""
+
+msgid "admin_restaurants"
+msgstr ""
+
+msgid "admin_help"
+msgstr ""
+
+msgid "admin_col_slug"
+msgstr ""
+
+msgid "admin_col_campus"
+msgstr ""
+
+msgid "admin_col_name"
+msgstr ""
+
+msgid "admin_col_calendar"
+msgstr ""
+
+msgid "admin_col_key"
+msgstr ""
+
+msgid "admin_col_url"
+msgstr ""
+
+msgid "admin_add"
+msgstr ""
+
+msgid "admin_save"
+msgstr ""
+
+msgid "admin_key_unchanged"
+msgstr ""
+
+msgid "admin_key_placeholder"
+msgstr ""
+
+msgid "admin_remove"
+msgstr ""
+
+msgid "error_configuration"
+msgstr ""
+
+msgid "error_unknown_resto"
+msgstr ""
+
+msgid "error_unavailable"
+msgstr ""
+
+msgid "warning_partial"
+msgstr ""
+
+msgid "error"
+msgstr ""
+
+msgid "campus_other"
+msgstr ""
+
+msgid "student_price"
+msgstr ""
+
+msgid "campus_price"
+msgstr ""
+
+msgid "phd_student_price"
+msgstr ""
+
+msgid "visitor_price"
+msgstr ""
+
+msgid "error_nomenu"
+msgstr ""
+
+msgid "campus_selection"
+msgstr ""
+
+msgid "campus_list"
+msgstr ""
+
+msgid "menus_selection"
+msgstr ""
+
+msgid "menus_types"
+msgstr ""
+
+msgid "allergens_selection"
+msgstr ""
+
+msgid "allergens_list"
+msgstr ""
+
+msgid "without"
+msgstr ""
+
+msgid "score_filter"
+msgstr ""
+
+msgid "score_choose"
+msgstr ""
+
+msgid "eco_filter"
+msgstr ""
+
+msgid "eco_choose"
+msgstr ""
+
+msgid "search_filters"
+msgstr ""
+
+msgid "reset_all"
+msgstr ""
+
+msgid "image"
+msgstr ""
+
+msgid "menu"
+msgstr ""
+
+msgid "category"
+msgstr ""
+
+msgid "allergens"
+msgstr ""
+
+msgid "nutri_score"
+msgstr ""
+
+msgid "eco_score"
+msgstr ""
+
+msgid "restaurant"
+msgstr ""
+
+msgid "price"
+msgstr ""
+
+msgid "origin"
+msgstr ""
+
+msgid "details"
+msgstr ""
+
+msgid "no_match"
+msgstr ""

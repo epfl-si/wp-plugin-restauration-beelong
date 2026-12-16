@@ -64,10 +64,10 @@ $tz    = wp_timezone();
 $today = new \DateTimeImmutable('now', $tz);
 
 $price_badges = [
-    'student'  => ['E', 'student_price'],
-    'employee' => ['C', 'campus_price'],
-    'doctoral' => ['D', 'phd_student_price'],
-    'visitor'  => ['V', 'visitor_price'],
+    'student'  => ['E', I18n::n('student_price')],
+    'employee' => ['C', I18n::n('campus_price')],
+    'doctoral' => ['D', I18n::n('phd_student_price')],
+    'visitor'  => ['V', I18n::n('visitor_price')],
 ];
 $price_order = ['student', 'employee', 'doctoral', 'visitor', 'other'];
 ?>

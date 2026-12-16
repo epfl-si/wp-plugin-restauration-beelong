@@ -1,0 +1,219 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: restauration-beelong 1.0.0\n"
+"Report-Msgid-Bugs-To: antoine.fabre@epfl.ch\n"
+"POT-Creation-Date: 2026-12-16 15:58+0100\n"
+"PO-Revision-Date: 2026-12-14 11:00+0100\n"
+"Language-Team: English\n"
+"Language: en_US\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Domain: restauration-beelong\n"
+"X-Generator: Poedit\n"
+"X-Poedit-Basepath: ..\n"
+"X-Poedit-KeywordsList: t\n"
+"X-Poedit-SearchPath-0: includes\n"
+"X-Poedit-SearchPath-1: templates\n"
+"X-Poedit-SourceCharset: UTF-8\n"
+
+msgid "admin_menu"
+msgstr "Restaurants"
+
+msgid "admin_confirm_remove"
+msgstr "Delete “%s”? The deletion takes effect after you click “Save”."
+
+msgid "admin_err_no_slug"
+msgstr "A restaurant has no identifier (slug)."
+
+msgid "admin_err_dup"
+msgstr "The identifier “%s” is used more than once."
+
+msgid "admin_err_cal"
+msgstr "%s: calendar_id is required."
+
+msgid "admin_err_key"
+msgstr "%s: the API key is required."
+
+msgid "admin_err_url"
+msgstr "%s: invalid URL."
+
+#, fuzzy
+msgid "admin_err_campus"
+msgstr "%s: calendar_id is required."
+
+msgid "admin_err_api_required"
+msgstr "The API URL is required."
+
+msgid "admin_err_api_https"
+msgstr "The API URL must start with https://."
+
+msgid "admin_denied"
+msgstr "Access denied."
+
+msgid "admin_err_none"
+msgstr "Add at least one restaurant."
+
+msgid "admin_saved"
+msgstr "Settings saved. The menu cache has been cleared."
+
+msgid "admin_not_saved"
+msgstr "Nothing was saved:"
+
+msgid "admin_api_url"
+msgstr "GraphQL API URL"
+
+msgid "admin_restaurants"
+msgstr "Restaurants"
+
+msgid "admin_help"
+msgstr ""
+"Each restaurant has its own calendar and API key. Keys are never displayed "
+"again: leave the field empty to keep the current key. Use the shortcode like "
+"this:"
+
+msgid "admin_col_slug"
+msgstr "Identifier (slug)"
+
+msgid "admin_col_campus"
+msgstr "Campus"
+
+msgid "admin_col_name"
+msgstr "Name (optional)"
+
+msgid "admin_col_calendar"
+msgstr "Calendar ID"
+
+msgid "admin_col_key"
+msgstr "API key"
+
+msgid "admin_col_url"
+msgstr "URL (optional)"
+
+msgid "admin_add"
+msgstr "+ Add a restaurant"
+
+msgid "admin_save"
+msgstr "Save"
+
+msgid "admin_key_unchanged"
+msgstr "•••••••• (unchanged)"
+
+msgid "admin_key_placeholder"
+msgstr "API key"
+
+msgid "admin_remove"
+msgstr "Delete"
+
+msgid "error_configuration"
+msgstr "missing configuration"
+
+msgid "error_unknown_resto"
+msgstr "unknown restaurant"
+
+msgid "error_unavailable"
+msgstr "data unavailable"
+
+msgid "warning_partial"
+msgstr "Some restaurants could not be loaded: "
+
+msgid "error"
+msgstr "Error"
+
+msgid "campus_other"
+msgstr "Other"
+
+msgid "student_price"
+msgstr "Student/apprentice price"
+
+msgid "campus_price"
+msgstr "Campus price"
+
+msgid "phd_student_price"
+msgstr "PhD student price"
+
+msgid "visitor_price"
+msgstr "Visitor price"
+
+msgid "error_nomenu"
+msgstr "no menu available"
+
+msgid "campus_selection"
+msgstr "Selection of campuses"
+
+msgid "campus_list"
+msgstr "List of campuses"
+
+msgid "menus_selection"
+msgstr "Selection of menus"
+
+msgid "menus_types"
+msgstr "Types of menus"
+
+msgid "allergens_selection"
+msgstr "Allergens to avoid"
+
+msgid "allergens_list"
+msgstr "Select allergens"
+
+msgid "without"
+msgstr "Without"
+
+msgid "score_filter"
+msgstr "Score"
+
+msgid "score_choose"
+msgstr "Select a score"
+
+msgid "eco_filter"
+msgstr "Eco-Score"
+
+msgid "eco_choose"
+msgstr "Select an Eco-Score"
+
+msgid "search_filters"
+msgstr "Search filters"
+
+msgid "reset_all"
+msgstr "Reset all"
+
+msgid "image"
+msgstr "Image"
+
+msgid "menu"
+msgstr "Menu"
+
+msgid "category"
+msgstr "Category"
+
+msgid "allergens"
+msgstr "Allergens"
+
+msgid "nutri_score"
+msgstr "Score"
+
+msgid "eco_score"
+msgstr "Eco-Score"
+
+msgid "restaurant"
+msgstr "Restaurant"
+
+msgid "price"
+msgstr "Price"
+
+msgid "origin"
+msgstr "Origin"
+
+msgid "details"
+msgstr "Details"
+
+msgid "no_match"
+msgstr "No menu matches these filters."
+
+#~ msgid "admin_col_group"
+#~ msgstr "Group"
+
+#, php-format
+#~ msgid "admin_err_group"
+#~ msgstr "The group “%s” has the same name as a restaurant."
