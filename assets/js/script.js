@@ -1,11 +1,67 @@
 (function ($) {
     'use strict';
 
-    $(function () {
-        $('.eprb-menus').each(function () {
-            init($(this));
-        });
-    });
+    var STORAGE_KEY = 'restauration_beelong_filters';
+    var URL_PREFIX  = 'eprb_'; // ?eprb_campus=epfl&eprb_allergen=gluten,lait-lactose
+
+    // Filters in the URL (shareable link) take priority over the ones remembered in the browser.
+    function urlValues(kind) {
+        try {
+            var raw = new URL(window.location.href).searchParams.get(URL_PREFIX + kind);
+            return raw ? raw.split(',').filter(Boolean) : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function writeUrl(kind, values) {
+        try {
+            var url = new URL(window.location.href);
+            if (values.length) {
+                url.searchParams.set(URL_PREFIX + kind, values.join(','));
+            } else {
+                url.searchParams.delete(URL_PREFIX + kind);
+            }
+            window.history.replaceState(window.history.state, '', url.toString());
+            // Day tabs keep the filters when switching day.
+            $('.eprb-menus .nav-tabs a.nav-link').each(function () {
+                var link = new URL(this.href, window.location.href);
+                if (values.length) {
+                    link.searchParams.set(URL_PREFIX + kind, values.join(','));
+                } else {
+                    link.searchParams.delete(URL_PREFIX + kind);
+                }
+                this.href = link.toString();
+            });
+        } catch (e) {
+            /* old browser: no URL sync */
+        }
+    }
+
+    // localStorage can be missing, full or blocked (private mode): never let it break the page.
+    function loadStored() {
+        try {
+            var data = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '{}');
+            return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function saveStored(data) {
+        try {
+            var empty = Object.keys(data).every(function (k) {
+                return !data[k].length;
+            });
+            if (empty) {
+                window.localStorage.removeItem(STORAGE_KEY);
+            } else {
+                window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            }
+        } catch (e) {
+            /* ignore */
+        }
+    }
 
     function init($root) {
         var $tags  = $root.find('.eprb-tags');
@@ -29,10 +85,22 @@
             return $select.val() || [];
         }
 
+        // Programmatic changes make the multi-select plugin fire "change" events: ignore them
+        // (callers refresh explicitly), otherwise a half-restored state would overwrite the stored filters.
+        var busy = false;
+
         function setSelected($select, values) {
-            $select.val(values);
-            if ($.fn.multipleSelect) {
-                $select.multipleSelect('setSelects', values);
+            busy = true;
+            try {
+                $select.val(values);
+                // Only talk to the plugin once the theme has initialised it.
+                if ($.fn.multipleSelect && ($select.data('multipleSelect') || $select.next('.ms-parent').length)) {
+                    $select.multipleSelect('setSelects', values);
+                }
+            } catch (e) {
+                /* the plain <select> value is already set */
+            } finally {
+                busy = false;
             }
         }
 
@@ -85,13 +153,71 @@
             });
         }
 
+        // Filters are remembered in the browser: kind => selected keys.
+        // Keys that do not exist on today's page (e.g. an allergen nobody serves today) are kept,
+        // and kinds that are not on this page (e.g. campus on a single-restaurant page) are untouched.
+        var stored = loadStored();
+
+        function optionValues($select) {
+            return $select.find('option').map(function () {
+                return this.value;
+            }).get();
+        }
+
+        function persist() {
+            filters.forEach(function (f) {
+                var available = optionValues(f.$el);
+                var hidden = (stored[f.kind] || []).filter(function (v) {
+                    return available.indexOf(v) === -1;
+                });
+                stored[f.kind] = selected(f.$el).concat(hidden);
+                writeUrl(f.kind, selected(f.$el));
+            });
+            saveStored(stored);
+        }
+
+        function restore() {
+            // A link with filters is an exact state: the remembered filters are not mixed in.
+            var fromUrl = filters.some(function (f) {
+                return urlValues(f.kind) !== null;
+            });
+            filters.forEach(function (f) {
+                var available = optionValues(f.$el);
+                var wanted = fromUrl ? (urlValues(f.kind) || []) : (Array.isArray(stored[f.kind]) ? stored[f.kind] : []);
+                var values = wanted.filter(function (v) {
+                    return typeof v === 'string' && available.indexOf(v) !== -1;
+                });
+                if (values.length) {
+                    setSelected(f.$el, values);
+                }
+            });
+        }
+
         function refresh() {
             filterRows();
             renderTags();
         }
 
+        function refreshAndSave() {
+            refresh();
+            persist();
+        }
+
         filters.forEach(function (f) {
-            f.$el.on('change', refresh);
+            f.$el.on('change', function () {
+                if (!busy) {
+                    refreshAndSave();
+                }
+            });
+        });
+
+        // Safety net: some builds of the plugin update the <select> without firing "change".
+        $root.on('click', '.ms-drop input, .ms-drop li', function () {
+            window.setTimeout(function () {
+                if (!busy) {
+                    refreshAndSave();
+                }
+            }, 0);
         });
 
         $tags.on('click', '.eprb-tag', function () {
@@ -104,16 +230,39 @@
                     }));
                 }
             });
-            refresh();
+            refreshAndSave();
         });
 
         $tags.on('click', '.eprb-reset', function () {
             filters.forEach(function (f) {
                 setSelected(f.$el, []);
+                stored[f.kind] = []; // reset also forgets values hidden today
             });
-            refresh();
+            Object.keys(stored).forEach(function (k) {
+                stored[k] = [];
+            });
+            refreshAndSave();
         });
 
+        restore();
         refresh();
+
+        // If the theme initialises the plugin after this script, show the restored choices in it.
+        window.RestaurationBeelongFilters.roots++;
+
+        $(window).on('load', function () {
+            filters.forEach(function (f) {
+                var values = selected(f.$el);
+                if (values.length) {
+                    setSelected(f.$el, values);
+                }
+            });
+        });
     }
+
+    $(function () {
+        $('.eprb-menus').each(function () {
+            init($(this));
+        });
+    });
 })(jQuery);

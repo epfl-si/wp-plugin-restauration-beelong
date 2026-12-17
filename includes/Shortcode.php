@@ -52,7 +52,7 @@ class Shortcode
             return strcasecmp($a['name'], $b['name']);
         });
 
-        wp_enqueue_style('epfl-resto-beelong', RESTAURATION_BEELONG_URL . 'assets/css/style.css', [], VERSION);
+        wp_enqueue_style('epfl-resto-beelong', RESTAURATION_BEELONG_URL . 'assets/css/style.css', [], self::asset_version('assets/css/style.css'));
 
         $html = '';
         if ($result['failed'] && current_user_can('edit_posts')) {
@@ -61,7 +61,7 @@ class Shortcode
                 '</div>';
         }
 
-        wp_enqueue_script('epfl-resto-beelong', RESTAURATION_BEELONG_URL . 'assets/js/script.js', ['jquery'], VERSION, true);
+        wp_enqueue_script('epfl-resto-beelong', RESTAURATION_BEELONG_URL . 'assets/js/script.js', ['jquery'], self::asset_version('assets/js/script.js'), true);
 
         return $html . self::template('menus', [
             'restaurants' => $restaurants,
@@ -69,6 +69,14 @@ class Shortcode
             'date'        => $date,
             'single'      => $selected !== '',
         ]);
+    }
+
+    /** Plugin version + file modification time, so browsers and caches reload a changed asset. */
+    private static function asset_version($file)
+    {
+        $path  = RESTAURATION_BEELONG_DIR . $file;
+        $mtime = is_readable($path) ? filemtime($path) : 0;
+        return VERSION . ($mtime ? '.' . $mtime : '');
     }
 
     private static function selected_date()
