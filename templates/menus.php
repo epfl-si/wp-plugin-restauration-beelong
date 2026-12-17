@@ -8,6 +8,7 @@ $t = function ($key) use ($lang) {
     return I18n::t($key, $lang);
 };
 
+$restaurant_list = [];
 $campuses   = [];
 $categories = [];
 $scores     = [];
@@ -25,6 +26,10 @@ $campus_label = function ($restaurant) use ($t) {
     return $campus === '' ? $t('campus_other') : $campus;
 };
 foreach ($restaurants as $rIdx => $restaurant) {
+    $resto_key = sanitize_title(remove_accents((string) ($restaurant['name'] ?? $rIdx)));
+    if ($resto_key !== '' && !empty($restaurant['name'])) {
+        $restaurant_list[$resto_key] = $restaurant['name'];
+    }
     $campuses[$campus_key($restaurant)] = $campus_label($restaurant);
     $rId           = $restaurant['id'] ?? ('idx_' . $rIdx);
     $rFormulasCnt  = isset($restaurant['formulas']) && is_array($restaurant['formulas']) ? count($restaurant['formulas']) : 0;
@@ -57,6 +62,9 @@ asort($allergens, SORT_NATURAL | SORT_FLAG_CASE);
 asort($categories, SORT_NATURAL | SORT_FLAG_CASE);
 ksort($scores);
 ksort($ecos);
+
+asort($restaurant_list, SORT_NATURAL | SORT_FLAG_CASE);
+$show_restaurant = !$single && count($restaurant_list) > 1;
 
 $show_campus = !$single && $campuses;
 
@@ -96,6 +104,9 @@ $price_order = ['student', 'employee', 'doctoral', 'visitor', 'other'];
             <?php
             // [select class, id, label, placeholder, options, tag prefix]
             $filters = [];
+            if ($show_restaurant) {
+                $filters[] = ['select-restaurant', 'eprb-restaurant', $t('restaurant_selection'), $t('restaurant_list'), $restaurant_list, ''];
+            }
             if ($show_campus) {
                 $filters[] = ['select-campus', 'eprb-campus', $t('campus_selection'), $t('campus_list'), $campuses, ''];
             }
@@ -170,6 +181,7 @@ $price_order = ['student', 'employee', 'doctoral', 'visitor', 'other'];
                                 ?>
                         <tr class="eprb-row menuPage"
                             data-restoid="<?php echo esc_attr($restaurant['id']); ?>"
+                            data-restaurant="<?php echo esc_attr(sanitize_title(remove_accents((string) ($restaurant['name'] ?? '')))); ?>"
                             data-campus="<?php echo esc_attr($campus_key($restaurant)); ?>"
                             data-types="<?php echo esc_attr($type_keys); ?>"
                             data-allergens="<?php echo esc_attr($allergen_keys); ?>"

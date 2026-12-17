@@ -139,6 +139,12 @@ msgstr "Visitor price"
 msgid "error_nomenu"
 msgstr "no menu available"
 
+msgid "restaurant_selection"
+msgstr "Selection of restaurant"
+
+msgid "restaurant_list"
+msgstr "List of restaurant"
+
 msgid "campus_selection"
 msgstr "Selection of campuses"
 

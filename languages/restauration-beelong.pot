@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: restauration-beelong 1.0.0\n"
 "Report-Msgid-Bugs-To: antoine.fabre@epfl.ch\n"
-"POT-Creation-Date: 2026-12-16 15:58+0100\n"
+"POT-Creation-Date: 2026-12-17 10:42+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -132,6 +132,12 @@ msgid "visitor_price"
 msgstr ""
 
 msgid "error_nomenu"
+msgstr ""
+
+msgid "restaurant_selection"
+msgstr ""
+
+msgid "restaurant_list"
 msgstr ""
 
 msgid "campus_selection"

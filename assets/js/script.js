@@ -72,11 +72,12 @@
         // mode "any":   the row must have at least one selected key (none selected = no filter)
         // mode "avoid": the row must have none of the selected keys
         var filters = [
-            { kind: 'campus',   $el: $root.find('select.select-campus'),   attr: 'data-campus',    mode: 'any' },
-            { kind: 'type',     $el: $root.find('select.select-menu'),     attr: 'data-types',     mode: 'any' },
-            { kind: 'allergen', $el: $root.find('select.select-allergen'), attr: 'data-allergens', mode: 'avoid' },
-            { kind: 'score',    $el: $root.find('select.select-score'),    attr: 'data-nutri',     mode: 'any' },
-            { kind: 'eco',      $el: $root.find('select.select-eco'),      attr: 'data-eco',       mode: 'any' }
+            { kind: 'restaurant', $el: $root.find('select.select-restaurant'),  attr: 'data-restaurant',  mode: 'any' },
+            { kind: 'campus',     $el: $root.find('select.select-campus'),      attr: 'data-campus',      mode: 'any' },
+            { kind: 'type',       $el: $root.find('select.select-menu'),        attr: 'data-types',       mode: 'any' },
+            { kind: 'allergen',   $el: $root.find('select.select-allergen'),    attr: 'data-allergens',   mode: 'avoid' },
+            { kind: 'score',      $el: $root.find('select.select-score'),       attr: 'data-nutri',       mode: 'any' },
+            { kind: 'eco',        $el: $root.find('select.select-eco'),         attr: 'data-eco',         mode: 'any' }
         ].filter(function (f) {
             return f.$el.length;
         });
@@ -89,14 +90,55 @@
         // (callers refresh explicitly), otherwise a half-restored state would overwrite the stored filters.
         var busy = false;
 
+        function syncMultipleSelectUi($select, values) {
+            var $parent = $select.next('.ms-parent');
+            if (!$parent.length) {
+                return;
+            }
+            var selectedSet = {};
+            (values || []).forEach(function (v) {
+                selectedSet[String(v)] = true;
+            });
+
+            $parent.find('.ms-drop input[type="checkbox"]').each(function () {
+                var checked = Boolean(selectedSet[String(this.value)]);
+                this.checked = checked;
+                $(this).closest('li').toggleClass('selected', checked);
+            });
+
+            var $all = $parent.find('.ms-select-all input[type="checkbox"]');
+            if ($all.length) {
+                var total = $parent.find('.ms-drop input[type="checkbox"]').length;
+                var checkedCount = $parent.find('.ms-drop input[type="checkbox"]:checked').length;
+                $all.prop('checked', total > 0 && checkedCount === total);
+            }
+
+            var placeholder = $select.attr('data-placeholder') || '';
+            var labels = [];
+            $select.find('option').each(function () {
+                if (selectedSet[String(this.value)]) {
+                    labels.push($(this).text());
+                }
+            });
+
+            var $choiceSpan = $parent.find('.ms-choice > span');
+            if ($choiceSpan.length) {
+                if (labels.length) {
+                    $choiceSpan.removeClass('placeholder').text(labels.join(', '));
+                } else {
+                    $choiceSpan.addClass('placeholder').text(placeholder);
+                }
+            }
+        }
+
         function setSelected($select, values) {
             busy = true;
             try {
                 $select.val(values);
-                // Only talk to the plugin once the theme has initialised it.
                 if ($.fn.multipleSelect && ($select.data('multipleSelect') || $select.next('.ms-parent').length)) {
                     $select.multipleSelect('setSelects', values);
                 }
+                syncMultipleSelectUi($select, values);
             } catch (e) {
                 /* the plain <select> value is already set */
             } finally {

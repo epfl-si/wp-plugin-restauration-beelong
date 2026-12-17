@@ -134,6 +134,12 @@ msgstr ""
 msgid "error_nomenu"
 msgstr ""
 
+msgid "restaurant_selection"
+msgstr ""
+
+msgid "restaurant_list"
+msgstr ""
+
 msgid "campus_selection"
 msgstr ""
 
