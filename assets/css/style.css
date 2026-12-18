@@ -100,3 +100,29 @@
     max-height: 64px !important;
     object-fit: cover;
 }
+
+/* Type icons: no background, the icon itself carries the Beelong colour, centred in its column */
+.eprb .eprb-table th.eprb-types-head,
+.eprb .eprb-table td.eprb-types {
+    text-align: center;
+    white-space: nowrap;
+}
+
+.eprb .eprb-types .eprb-type-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent !important;
+    padding: 0;
+    margin: 0 .2rem;
+    font-size: .9rem;
+    font-weight: 600;
+    line-height: 1;
+    color: #555;
+}
+
+.eprb .eprb-types .eprb-type-badge .ti {
+    font-size: 1.75rem;
+    line-height: 1;
+    color: inherit;
+}

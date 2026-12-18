@@ -18,9 +18,7 @@ class Shortcode
     {
         $atts = shortcode_atts([
             'type'     => 'menu',
-            'resto'    => '',
-            'resto_id' => '',
-            'lang'     => '',
+            'restaurant'    => '',
         ], $atts, self::TAG);
 
         $lang = I18n::lang($atts['lang']);
@@ -31,10 +29,10 @@ class Shortcode
         }
 
         $confs    = Config::restaurants();
-        $selected = sanitize_key($atts['resto'] !== '' ? $atts['resto'] : $atts['resto_id']);
+        $selected = sanitize_key($atts['restaurant']);
         if ($selected !== '') {
             if (!isset($confs[$selected])) {
-                return self::error('error_unknown_resto', $lang);
+                return self::error('error_unknown_restaurant', $lang);
             }
             $ids = [$selected];
         } else {
@@ -52,7 +50,11 @@ class Shortcode
             return strcasecmp($a['name'], $b['name']);
         });
 
-        wp_enqueue_style('epfl-resto-beelong', RESTAURATION_BEELONG_URL . 'assets/css/style.css', [], self::asset_version('assets/css/style.css'));
+        // Beelong type icons are Tabler class names (ti-plant-2…): load the webfont unless the theme has it.
+        if (!wp_style_is('tabler-icons', 'registered')) {
+            wp_enqueue_style('tabler-icons', 'https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css', [], '3.19.0');
+        }
+        wp_enqueue_style('restaurant-beelong', RESTAURATION_BEELONG_URL . 'assets/css/style.css', [], self::asset_version('assets/css/style.css'));
 
         $html = '';
         if ($result['failed'] && current_user_can('edit_posts')) {
@@ -61,7 +63,7 @@ class Shortcode
                 '</div>';
         }
 
-        wp_enqueue_script('epfl-resto-beelong', RESTAURATION_BEELONG_URL . 'assets/js/script.js', ['jquery'], self::asset_version('assets/js/script.js'), true);
+        wp_enqueue_script('restaurant-beelong', RESTAURATION_BEELONG_URL . 'assets/js/script.js', ['jquery'], self::asset_version('assets/js/script.js'), true);
 
         return $html . self::template('menus', [
             'restaurants' => $restaurants,

@@ -109,7 +109,7 @@ msgstr "Delete"
 msgid "error_configuration"
 msgstr "missing configuration"
 
-msgid "error_unknown_resto"
+msgid "error_unknown_restaurant"
 msgstr "unknown restaurant"
 
 msgid "error_unavailable"

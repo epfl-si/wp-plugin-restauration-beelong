@@ -36,7 +36,7 @@ query GetCalendarMenus($filters: CalendarFilters!, $locale: String!, $enumLocale
         ecoGrade { grade imageUrl }
         nutriGrade { grade imageUrl }
         shareDetails(locale: $locale)
-        types { id name }
+        types { id name icon color }
         allergens { name imageUrl }
         pricesInFormula { price priceType { id code(locale: $enumLocale) name(locale: $enumLocale) } }
         recipes {

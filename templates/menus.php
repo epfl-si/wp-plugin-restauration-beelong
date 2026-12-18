@@ -8,14 +8,15 @@ $t = function ($key) use ($lang) {
     return I18n::t($key, $lang);
 };
 
-$restaurant_list = [];
-$campuses   = [];
+$grouped_restaurants = [];
 $categories = [];
 $scores     = [];
 $ecos       = [];
 $allergens  = [];
 $has_menu   = false;
 $has_score  = false;
+$total_restaurants = 0;
+
 // Campus comes from the settings (falls back to the group); restaurants without one go to "other".
 $campus_key = function ($restaurant) {
     $campus = trim((string) (($restaurant['campus'] ?? '') !== '' ? $restaurant['campus'] : ($restaurant['group'] ?? '')));
@@ -25,12 +26,24 @@ $campus_label = function ($restaurant) use ($t) {
     $campus = trim((string) (($restaurant['campus'] ?? '') !== '' ? $restaurant['campus'] : ($restaurant['group'] ?? '')));
     return $campus === '' ? $t('campus_other') : $campus;
 };
+
 foreach ($restaurants as $rIdx => $restaurant) {
-    $resto_key = sanitize_title(remove_accents((string) ($restaurant['name'] ?? $rIdx)));
-    if ($resto_key !== '' && !empty($restaurant['name'])) {
-        $restaurant_list[$resto_key] = $restaurant['name'];
+    $c_key   = $campus_key($restaurant);
+    $c_label = $campus_label($restaurant);
+    if (!isset($grouped_restaurants[$c_key])) {
+        $grouped_restaurants[$c_key] = [
+            'label' => $c_label,
+            'items' => [],
+        ];
     }
-    $campuses[$campus_key($restaurant)] = $campus_label($restaurant);
+
+    $resto_key  = sanitize_title(remove_accents((string) ($restaurant['name'] ?? $rIdx)));
+    $resto_name = trim((string) ($restaurant['name'] ?? ''));
+    if ($resto_key !== '' && $resto_name !== '') {
+        $grouped_restaurants[$c_key]['items'][$resto_key] = $resto_name;
+        $total_restaurants++;
+    }
+
     $rId           = $restaurant['id'] ?? ('idx_' . $rIdx);
     $rFormulasCnt  = isset($restaurant['formulas']) && is_array($restaurant['formulas']) ? count($restaurant['formulas']) : 0;
     $rMenusCnt     = 0;
@@ -57,14 +70,21 @@ foreach ($restaurants as $rIdx => $restaurant) {
         }
     }
 }
-asort($campuses, SORT_NATURAL | SORT_FLAG_CASE);
+
+uasort($grouped_restaurants, function ($a, $b) {
+    return strnatcasecmp($a['label'], $b['label']);
+});
+foreach ($grouped_restaurants as &$group) {
+    asort($group['items'], SORT_NATURAL | SORT_FLAG_CASE);
+}
+unset($group);
+
 asort($allergens, SORT_NATURAL | SORT_FLAG_CASE);
 asort($categories, SORT_NATURAL | SORT_FLAG_CASE);
 ksort($scores);
 ksort($ecos);
 
-asort($restaurant_list, SORT_NATURAL | SORT_FLAG_CASE);
-$show_restaurant = !$single && count($restaurant_list) > 1;
+$show_restaurant = !$single && $total_restaurants > 1;
 
 $show_campus = !$single && $campuses;
 
@@ -103,33 +123,49 @@ $price_order = ['student', 'employee', 'doctoral', 'visitor', 'other'];
 
             <?php
             // [select class, id, label, placeholder, options, tag prefix]
-            $filters = [];
-            if ($show_restaurant) {
-                $filters[] = ['select-restaurant', 'eprb-restaurant', $t('restaurant_selection'), $t('restaurant_list'), $restaurant_list, ''];
-            }
-            if ($show_campus) {
-                $filters[] = ['select-campus', 'eprb-campus', $t('campus_selection'), $t('campus_list'), $campuses, ''];
-            }
+            $flat_filters = [];
             if ($categories) {
-                $filters[] = ['select-menu', 'eprb-types', $t('menus_selection'), $t('menus_types'), $categories, ''];
+                $flat_filters[] = ['select-menu', 'eprb-types', $t('menus_selection'), $t('menus_types'), $categories, ''];
             }
             if ($allergens) {
-                $filters[] = ['select-allergen', 'eprb-allergens', $t('allergens_selection'), $t('allergens_list'), $allergens, $t('without')];
+                $flat_filters[] = ['select-allergen', 'eprb-allergens', $t('allergens_selection'), $t('allergens_list'), $allergens, $t('without')];
             }
             if ($scores) {
-                $filters[] = ['select-score', 'eprb-score', $t('score_filter'), $t('score_choose'), $scores, $t('score_filter')];
+                $flat_filters[] = ['select-score', 'eprb-score', $t('score_filter'), $t('score_choose'), $scores, $t('score_filter')];
             }
             if ($ecos) {
-                $filters[] = ['select-eco', 'eprb-eco', $t('eco_filter'), $t('eco_choose'), $ecos, $t('eco_filter')];
+                $flat_filters[] = ['select-eco', 'eprb-eco', $t('eco_filter'), $t('eco_choose'), $ecos, $t('eco_filter')];
             }
             ?>
-            <?php if ($filters) : ?>
+            <?php if ($show_restaurant || $flat_filters) : ?>
             <div class="row my-3">
-                <?php foreach ($filters as $f) : ?>
+                <?php if ($show_restaurant) : ?>
+                    <div class="col-md-6 col-lg-4">
+                        <div class="form-group">
+                            <label for="eprb-restaurant"><?php echo esc_html($t('restaurant_selection')); ?></label>
+                            <select id="eprb-restaurant" class="select-multiple select-restaurant" multiple="multiple" data-filter="true"
+                                    data-tag-prefix=""
+                                    data-placeholder="<?php echo esc_attr($t('restaurant_list')); ?>">
+                                <?php foreach ($grouped_restaurants as $group) :
+                                    if (empty($group['items'])) {
+                                        continue;
+                                    }
+                                    ?>
+                                    <optgroup label="<?php echo esc_attr($group['label']); ?>">
+                                        <?php foreach ($group['items'] as $key => $label) : ?>
+                                            <option value="<?php echo esc_attr($key); ?>"><?php echo esc_html($label); ?></option>
+                                        <?php endforeach; ?>
+                                    </optgroup>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    </div>
+                <?php endif; ?>
+                <?php foreach ($flat_filters as $f) : ?>
                     <div class="col-md-6 col-lg-4">
                         <div class="form-group">
                             <label for="<?php echo esc_attr($f[1]); ?>"><?php echo esc_html($f[2]); ?></label>
-                            <select id="<?php echo esc_attr($f[1]); ?>" class="select-multiple <?php echo esc_attr($f[0]); ?>" multiple="multiple"
+                            <select id="<?php echo esc_attr($f[1]); ?>" class="select-multiple <?php echo esc_attr($f[0]); ?>" multiple="multiple" data-filter="true"
                                     data-tag-prefix="<?php echo esc_attr($f[5]); ?>"
                                     data-placeholder="<?php echo esc_attr($f[3]); ?>">
                                 <?php foreach ($f[4] as $key => $label) : ?>
@@ -155,7 +191,7 @@ $price_order = ['student', 'employee', 'doctoral', 'visitor', 'other'];
                         <tr>
                             <th class="eprb-image"><span class="sr-only screen-reader-text"><?php echo esc_html($t('image')); ?></span></th>
                             <th><?php echo esc_html($t('menu')); ?></th>
-                            <th><?php echo esc_html($t('category')); ?></th>
+                            <th class="eprb-types-head"><?php echo esc_html($t('category')); ?></th>
                             <th><?php echo esc_html($t('allergens')); ?></th>
                             <?php if ($has_score) : ?>
                                 <th><?php echo esc_html($t('nutri_score')); ?></th>
@@ -215,8 +251,21 @@ $price_order = ['student', 'employee', 'doctoral', 'visitor', 'other'];
                             </td>
 
                             <td class="eprb-types">
-                                <?php foreach ($menu['types'] as $type) : ?>
-                                    <span class="badge badge-secondary"><?php echo esc_html($type['label']); ?></span>
+                                <?php foreach ($menu['types'] as $type) :
+                                $type_label = (string) ($type['label'] ?? '');
+                                $type_icon  = trim((string) ($type['icon'] ?? ''));
+                                $has_ti     = $type_icon !== '' && (strpos($type_icon, 'ti-') === 0 || strpos($type_icon, 'ti ') === 0);
+                                $ti_class   = $has_ti && strpos($type_icon, 'ti ') !== 0 ? 'ti ' . $type_icon : $type_icon;
+                                ?>
+                                <span class="badge badge-secondary eprb-type-badge"<?php echo !empty($type['color']) ? ' style="color:' . esc_attr($type['color']) . '"' : ''; ?> title="<?php echo esc_attr($type_label); ?>" aria-label="<?php echo esc_attr($type_label); ?>">
+                                    <?php if ($has_ti) : ?>
+                                    <i class="<?php echo esc_attr($ti_class); ?>" aria-hidden="true"></i>
+                                    <?php elseif ($type_icon !== '' && (preg_match('#^https?://#i', $type_icon) || strpos($type_icon, '/') === 0)) : ?>
+                                    <img src="<?php echo esc_url($type_icon); ?>" alt="" height="16" loading="lazy">
+                                        <?php else : ?>
+                                    <?php echo esc_html($type_label); ?>
+                                    <?php endif; ?>
+                                </span>
                                 <?php endforeach; ?>
                             </td>
 

@@ -167,7 +167,12 @@ class Normalizer
             }
             $source      = (string) ($type['id'] ?? '') !== '' ? $type['id'] : $label;
             $key         = 't-' . sanitize_html_class(sanitize_title(remove_accents((string) $source)));
-            $types[$key] = ['key' => $key, 'label' => $label];
+            $types[$key] = [
+                'key'   => $key,
+                'label' => $label,
+                'icon'  => trim((string) ($type['icon'] ?? '')),
+                'color' => self::color($type['color'] ?? ''),
+            ];
         }
 
         $allergens = [];
@@ -211,6 +216,13 @@ class Normalizer
             'nutri'       => self::menu_grade($menu['nutriGrade'] ?? null, array_column($items, 'nutri')),
             'eco'         => self::menu_grade($menu['ecoGrade'] ?? null, array_column($items, 'eco')),
         ];
+    }
+
+    /** Accepts #rgb / #rrggbb (with or without #); anything else is dropped. */
+    private static function color($value)
+    {
+        $value = ltrim(trim((string) $value), '#');
+        return preg_match('/^([0-9a-f]{3}|[0-9a-f]{6})$/i', $value) ? '#' . strtolower($value) : '';
     }
 
     /** Uses menu-level grade if present; otherwise falls back to worst recipe grade (A+ is best, E is worst). */
