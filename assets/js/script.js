@@ -1,6 +1,10 @@
 (function ($) {
     'use strict';
 
+    // Bump when the script changes, to check in the console that the browser runs the new file:
+    //   RestaurationBeelongFilters.version
+    window.RestaurationBeelongFilters = { version: '1.3.0', roots: 0 };
+
     var STORAGE_KEY = 'restauration_beelong_filters';
     var URL_PREFIX  = 'eprb_'; // ?eprb_campus=epfl&eprb_allergen=gluten,lait-lactose
 
@@ -72,12 +76,12 @@
         // mode "any":   the row must have at least one selected key (none selected = no filter)
         // mode "avoid": the row must have none of the selected keys
         var filters = [
-            { kind: 'restaurant', $el: $root.find('select.select-restaurant'),  attr: 'data-restaurant',  mode: 'any' },
-            { kind: 'campus',     $el: $root.find('select.select-campus'),      attr: 'data-campus',      mode: 'any' },
-            { kind: 'type',       $el: $root.find('select.select-menu'),        attr: 'data-types',       mode: 'any' },
-            { kind: 'allergen',   $el: $root.find('select.select-allergen'),    attr: 'data-allergens',   mode: 'avoid' },
-            { kind: 'score',      $el: $root.find('select.select-score'),       attr: 'data-nutri',       mode: 'any' },
-            { kind: 'eco',        $el: $root.find('select.select-eco'),         attr: 'data-eco',         mode: 'any' }
+            { kind: 'restaurant', $el: $root.find('select.select-restaurant'), attr: 'data-restaurant', mode: 'any', remember: false },
+            { kind: 'campus',   $el: $root.find('select.select-campus'),   attr: 'data-campus',    mode: 'any' },
+            { kind: 'type',     $el: $root.find('select.select-menu'),     attr: 'data-types',     mode: 'any' },
+            { kind: 'allergen', $el: $root.find('select.select-allergen'), attr: 'data-allergens', mode: 'avoid' },
+            { kind: 'score',    $el: $root.find('select.select-score'),    attr: 'data-nutri',     mode: 'any' },
+            { kind: 'eco',      $el: $root.find('select.select-eco'),      attr: 'data-eco',       mode: 'any' }
         ].filter(function (f) {
             return f.$el.length;
         });
@@ -90,55 +94,14 @@
         // (callers refresh explicitly), otherwise a half-restored state would overwrite the stored filters.
         var busy = false;
 
-        function syncMultipleSelectUi($select, values) {
-            var $parent = $select.next('.ms-parent');
-            if (!$parent.length) {
-                return;
-            }
-            var selectedSet = {};
-            (values || []).forEach(function (v) {
-                selectedSet[String(v)] = true;
-            });
-
-            $parent.find('.ms-drop input[type="checkbox"]').each(function () {
-                var checked = Boolean(selectedSet[String(this.value)]);
-                this.checked = checked;
-                $(this).closest('li').toggleClass('selected', checked);
-            });
-
-            var $all = $parent.find('.ms-select-all input[type="checkbox"]');
-            if ($all.length) {
-                var total = $parent.find('.ms-drop input[type="checkbox"]').length;
-                var checkedCount = $parent.find('.ms-drop input[type="checkbox"]:checked').length;
-                $all.prop('checked', total > 0 && checkedCount === total);
-            }
-
-            var placeholder = $select.attr('data-placeholder') || '';
-            var labels = [];
-            $select.find('option').each(function () {
-                if (selectedSet[String(this.value)]) {
-                    labels.push($(this).text());
-                }
-            });
-
-            var $choiceSpan = $parent.find('.ms-choice > span');
-            if ($choiceSpan.length) {
-                if (labels.length) {
-                    $choiceSpan.removeClass('placeholder').text(labels.join(', '));
-                } else {
-                    $choiceSpan.addClass('placeholder').text(placeholder);
-                }
-            }
-        }
-
         function setSelected($select, values) {
             busy = true;
             try {
                 $select.val(values);
+                // Only talk to the plugin once the theme has initialised it.
                 if ($.fn.multipleSelect && ($select.data('multipleSelect') || $select.next('.ms-parent').length)) {
                     $select.multipleSelect('setSelects', values);
                 }
-                syncMultipleSelectUi($select, values);
             } catch (e) {
                 /* the plain <select> value is already set */
             } finally {
@@ -208,12 +171,15 @@
 
         function persist() {
             filters.forEach(function (f) {
+                writeUrl(f.kind, selected(f.$el));
+                if (f.remember === false) {
+                    return; // the restaurant choice depends on the page (shortcode), not on the visitor
+                }
                 var available = optionValues(f.$el);
                 var hidden = (stored[f.kind] || []).filter(function (v) {
                     return available.indexOf(v) === -1;
                 });
                 stored[f.kind] = selected(f.$el).concat(hidden);
-                writeUrl(f.kind, selected(f.$el));
             });
             saveStored(stored);
         }
@@ -226,6 +192,12 @@
             filters.forEach(function (f) {
                 var available = optionValues(f.$el);
                 var wanted = fromUrl ? (urlValues(f.kind) || []) : (Array.isArray(stored[f.kind]) ? stored[f.kind] : []);
+                if (f.remember === false) {
+                    // Default = option(s) marked selected by the page; only a link can override it.
+                    if (!fromUrl) {
+                        return;
+                    }
+                }
                 var values = wanted.filter(function (v) {
                     return typeof v === 'string' && available.indexOf(v) !== -1;
                 });
@@ -234,6 +206,8 @@
                 }
             });
         }
+
+        var resetSort = null;
 
         function refresh() {
             filterRows();
@@ -283,7 +257,60 @@
             Object.keys(stored).forEach(function (k) {
                 stored[k] = [];
             });
+            if (typeof resetSort === 'function') {
+                resetSort();
+            }
             refreshAndSave();
+        });
+
+        // Sorting by score: 1st click best -> worst, 2nd click worst -> best. Rows without a grade stay last.
+        var $tbody = $rows.first().parent();
+        var $sortHeads = $root.find('th.eprb-sortable');
+        $rows.each(function (i) {
+            $(this).data('eprbIdx', i);
+        });
+
+        function sortRows(key, dir) {
+            var rows = $rows.get();
+            rows.sort(function (a, b) {
+                var $a = $(a), $b = $(b);
+                if (!key) {
+                    return $a.data('eprbIdx') - $b.data('eprbIdx');
+                }
+                var ra = parseInt($a.attr('data-' + key + '-rank'), 10);
+                var rb = parseInt($b.attr('data-' + key + '-rank'), 10);
+                var ma = isNaN(ra) || ra >= 99, mb = isNaN(rb) || rb >= 99;
+                if (ma !== mb) {
+                    return ma ? 1 : -1;
+                }
+                return (ma ? 0 : dir * (ra - rb)) || ($a.data('eprbIdx') - $b.data('eprbIdx'));
+            });
+            $tbody.append(rows);
+            $sortHeads.each(function () {
+                var active = key && $(this).attr('data-sort') === key;
+                $(this).removeClass('eprb-asc eprb-desc')
+                    .attr('aria-sort', active ? (dir === 1 ? 'ascending' : 'descending') : 'none');
+                if (active) {
+                    $(this).addClass(dir === 1 ? 'eprb-asc' : 'eprb-desc');
+                }
+            });
+        }
+
+        var sortKey = '', sortDir = 1;
+        resetSort = function () {
+            sortKey = '';
+            sortDir = 1;
+            sortRows('', 1);
+        };
+        $sortHeads.on('click keydown', function (e) {
+            if (e.type === 'keydown' && e.which !== 13 && e.which !== 32) {
+                return;
+            }
+            e.preventDefault();
+            var key = $(this).attr('data-sort');
+            sortDir = key === sortKey ? -sortDir : 1;
+            sortKey = key;
+            sortRows(sortKey, sortDir);
         });
 
         restore();

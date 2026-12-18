@@ -17,30 +17,26 @@ class Shortcode
     public static function render($atts)
     {
         $atts = shortcode_atts([
-            'type'     => 'menu',
-            'restaurant'    => '',
+            'restaurant' => '',
+            'lang'       => '',
         ], $atts, self::TAG);
 
         $lang = I18n::lang($atts['lang']);
-        $type = 'menu';
 
         if (!Config::is_configured()) {
             return self::error('error_configuration', $lang);
         }
 
+        // All restaurants are loaded; `restaurant` only decides which one is preselected in the filter.
         $confs    = Config::restaurants();
         $selected = sanitize_key($atts['restaurant']);
-        if ($selected !== '') {
-            if (!isset($confs[$selected])) {
-                return self::error('error_unknown_restaurant', $lang);
-            }
-            $ids = [$selected];
-        } else {
-            $ids = array_keys($confs);
+        if ($selected !== '' && !isset($confs[$selected])) {
+            return self::error('error_unknown_resto', $lang);
         }
+        $ids = array_keys($confs);
 
         $date        = self::selected_date();
-        $result      = Client::fetch($ids, $date, $lang, $type === 'menu');
+        $result      = Client::fetch($ids, $date, $lang);
         $restaurants = $result['restaurants'];
 
         if (!$restaurants) {
@@ -54,7 +50,7 @@ class Shortcode
         if (!wp_style_is('tabler-icons', 'registered')) {
             wp_enqueue_style('tabler-icons', 'https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css', [], '3.19.0');
         }
-        wp_enqueue_style('restaurant-beelong', RESTAURATION_BEELONG_URL . 'assets/css/style.css', [], self::asset_version('assets/css/style.css'));
+        wp_enqueue_style('epfl-resto-beelong', RESTAURATION_BEELONG_URL . 'assets/css/style.css', [], self::asset_version('assets/css/style.css'));
 
         $html = '';
         if ($result['failed'] && current_user_can('edit_posts')) {
@@ -63,13 +59,14 @@ class Shortcode
                 '</div>';
         }
 
-        wp_enqueue_script('restaurant-beelong', RESTAURATION_BEELONG_URL . 'assets/js/script.js', ['jquery'], self::asset_version('assets/js/script.js'), true);
+        wp_enqueue_script('epfl-resto-beelong', RESTAURATION_BEELONG_URL . 'assets/js/script.js', ['jquery'], self::asset_version('assets/js/script.js'), true);
 
         return $html . self::template('menus', [
             'restaurants' => $restaurants,
             'lang'        => $lang,
             'date'        => $date,
-            'single'      => $selected !== '',
+            'single'      => count($restaurants) === 1,
+            'selected'    => $selected,
         ]);
     }
 

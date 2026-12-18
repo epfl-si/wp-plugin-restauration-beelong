@@ -84,7 +84,15 @@ asort($categories, SORT_NATURAL | SORT_FLAG_CASE);
 ksort($scores);
 ksort($ecos);
 
-$show_restaurant = !$single && $total_restaurants > 1;
+$show_restaurant = !$single && count($restaurants) > 1;
+
+// Restaurant preselected by the shortcode (its option value is the slug of the restaurant name).
+$default_resto = '';
+foreach ($restaurants as $restaurant) {
+    if (($selected ?? '') !== '' && $restaurant['id'] === $selected) {
+        $default_resto = sanitize_title(remove_accents((string) ($restaurant['name'] ?? '')));
+    }
+}
 
 $show_campus = !$single && $campuses;
 
@@ -98,6 +106,16 @@ $price_badges = [
     'visitor'  => ['V', I18n::n('visitor_price')],
 ];
 $price_order = ['student', 'employee', 'doctoral', 'visitor', 'other'];
+
+// Sort rank of a grade: A+ = 0 (best) ... E = 14 (worst); no grade = 99 (always last).
+$grade_rank = function ($letter) {
+    $letter = (string) $letter;
+    if ($letter === '' || $letter[0] < 'A' || $letter[0] > 'E') {
+        return 99;
+    }
+    $mod = substr($letter, 1);
+    return (ord($letter[0]) - 65) * 3 + ($mod === '+' ? 0 : ($mod === '-' ? 2 : 1));
+};
 ?>
 <div class="eprb eprb-menus container">
     <ul class="nav nav-tabs" role="tablist">
@@ -130,12 +148,6 @@ $price_order = ['student', 'employee', 'doctoral', 'visitor', 'other'];
             if ($allergens) {
                 $flat_filters[] = ['select-allergen', 'eprb-allergens', $t('allergens_selection'), $t('allergens_list'), $allergens, $t('without')];
             }
-            if ($scores) {
-                $flat_filters[] = ['select-score', 'eprb-score', $t('score_filter'), $t('score_choose'), $scores, $t('score_filter')];
-            }
-            if ($ecos) {
-                $flat_filters[] = ['select-eco', 'eprb-eco', $t('eco_filter'), $t('eco_choose'), $ecos, $t('eco_filter')];
-            }
             ?>
             <?php if ($show_restaurant || $flat_filters) : ?>
             <div class="row my-3">
@@ -153,7 +165,7 @@ $price_order = ['student', 'employee', 'doctoral', 'visitor', 'other'];
                                     ?>
                                     <optgroup label="<?php echo esc_attr($group['label']); ?>">
                                         <?php foreach ($group['items'] as $key => $label) : ?>
-                                            <option value="<?php echo esc_attr($key); ?>"><?php echo esc_html($label); ?></option>
+                                            <option value="<?php echo esc_attr($key); ?>"<?php selected($key, $default_resto); ?>><?php echo esc_html($label); ?></option>
                                         <?php endforeach; ?>
                                     </optgroup>
                                 <?php endforeach; ?>
@@ -194,8 +206,8 @@ $price_order = ['student', 'employee', 'doctoral', 'visitor', 'other'];
                             <th class="eprb-types-head"><?php echo esc_html($t('category')); ?></th>
                             <th><?php echo esc_html($t('allergens')); ?></th>
                             <?php if ($has_score) : ?>
-                                <th><?php echo esc_html($t('nutri_score')); ?></th>
-                                <th><?php echo esc_html($t('eco_score')); ?></th>
+                                <th class="eprb-sortable" data-sort="nutri" role="columnheader" aria-sort="none" tabindex="0" title="<?php echo esc_attr($t('sort')); ?>"><?php echo esc_html($t('nutri_score')); ?></th>
+                                <th class="eprb-sortable" data-sort="eco" role="columnheader" aria-sort="none" tabindex="0" title="<?php echo esc_attr($t('sort')); ?>"><?php echo esc_html($t('eco_score')); ?></th>
                             <?php endif; ?>
                             <?php if (!$single) : ?><th><?php echo esc_html($t('restaurant')); ?></th><?php endif; ?>
                             <th><?php echo esc_html($t('price')); ?></th>
@@ -222,7 +234,9 @@ $price_order = ['student', 'employee', 'doctoral', 'visitor', 'other'];
                             data-types="<?php echo esc_attr($type_keys); ?>"
                             data-allergens="<?php echo esc_attr($allergen_keys); ?>"
                             data-nutri="<?php echo esc_attr($nutri_key); ?>"
-                            data-eco="<?php echo esc_attr($eco_key); ?>">
+                            data-eco="<?php echo esc_attr($eco_key); ?>"
+                            data-nutri-rank="<?php echo (int) $grade_rank($menu['nutri']['letter']); ?>"
+                            data-eco-rank="<?php echo (int) $grade_rank($menu['eco']['letter']); ?>">
 
                             <td class="eprb-image">
                                 <?php if ($menu['image'] !== '') : ?>
@@ -252,20 +266,20 @@ $price_order = ['student', 'employee', 'doctoral', 'visitor', 'other'];
 
                             <td class="eprb-types">
                                 <?php foreach ($menu['types'] as $type) :
-                                $type_label = (string) ($type['label'] ?? '');
-                                $type_icon  = trim((string) ($type['icon'] ?? ''));
-                                $has_ti     = $type_icon !== '' && (strpos($type_icon, 'ti-') === 0 || strpos($type_icon, 'ti ') === 0);
-                                $ti_class   = $has_ti && strpos($type_icon, 'ti ') !== 0 ? 'ti ' . $type_icon : $type_icon;
-                                ?>
-                                <span class="badge badge-secondary eprb-type-badge"<?php echo !empty($type['color']) ? ' style="color:' . esc_attr($type['color']) . '"' : ''; ?> title="<?php echo esc_attr($type_label); ?>" aria-label="<?php echo esc_attr($type_label); ?>">
-                                    <?php if ($has_ti) : ?>
-                                    <i class="<?php echo esc_attr($ti_class); ?>" aria-hidden="true"></i>
-                                    <?php elseif ($type_icon !== '' && (preg_match('#^https?://#i', $type_icon) || strpos($type_icon, '/') === 0)) : ?>
-                                    <img src="<?php echo esc_url($type_icon); ?>" alt="" height="16" loading="lazy">
+                                    $type_label = (string) ($type['label'] ?? '');
+                                    $type_icon  = trim((string) ($type['icon'] ?? ''));
+                                    $has_ti     = $type_icon !== '' && (strpos($type_icon, 'ti-') === 0 || strpos($type_icon, 'ti ') === 0);
+                                    $ti_class   = $has_ti && strpos($type_icon, 'ti ') !== 0 ? 'ti ' . $type_icon : $type_icon;
+                                    ?>
+                                    <span class="badge badge-secondary eprb-type-badge"<?php echo !empty($type['color']) ? ' style="color:' . esc_attr($type['color']) . '"' : ''; ?> title="<?php echo esc_attr($type_label); ?>" aria-label="<?php echo esc_attr($type_label); ?>">
+                                        <?php if ($has_ti) : ?>
+                                            <i class="<?php echo esc_attr($ti_class); ?>" aria-hidden="true"></i>
+                                        <?php elseif ($type_icon !== '' && (preg_match('#^https?://#i', $type_icon) || strpos($type_icon, '/') === 0)) : ?>
+                                            <img src="<?php echo esc_url($type_icon); ?>" alt="" height="16" loading="lazy">
                                         <?php else : ?>
-                                    <?php echo esc_html($type_label); ?>
-                                    <?php endif; ?>
-                                </span>
+                                            <?php echo esc_html($type_label); ?>
+                                        <?php endif; ?>
+                                    </span>
                                 <?php endforeach; ?>
                             </td>
 

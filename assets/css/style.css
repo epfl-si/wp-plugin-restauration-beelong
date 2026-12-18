@@ -126,3 +126,17 @@
     line-height: 1;
     color: inherit;
 }
+
+/* Sortable score columns */
+.eprb .eprb-table th.eprb-sortable {
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+}
+.eprb .eprb-table th.eprb-sortable::after {
+    content: '\2195';
+    margin-left: .3em;
+    opacity: .35;
+}
+.eprb .eprb-table th.eprb-sortable.eprb-asc::after  { content: '\2193'; opacity: 1; }
+.eprb .eprb-table th.eprb-sortable.eprb-desc::after { content: '\2191'; opacity: 1; }
